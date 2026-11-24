@@ -1,0 +1,5 @@
+libvmat/*.o
+libvmat/*.so
+libvmat/*.a
+libvmat/vmattest
+tools/vmatop/vmatop

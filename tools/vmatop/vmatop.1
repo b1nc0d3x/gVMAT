@@ -1,0 +1,154 @@
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\" Copyright (c) 2026 Kyle Crenshaw <vmat.dev@gmail.com>
+.Dd November 7, 2026
+.Dt VMATOP 1
+.Os
+.Sh NAME
+.Nm vmatop
+.Nd matrix and neural-network operations on the host's GPU, from a VM
+.Sh SYNOPSIS
+.Nm
+.Op Ar options
+.Ar A.npy B.npy
+.Nm
+.Op Ar options
+.Ar op
+.Ar X.npy
+.Op Ar ...
+.Nm
+.Ar maker
+.Ar shape
+.Op Fl -seed Ar n
+.Op Fl o Ar file
+.Sh DESCRIPTION
+.Nm
+runs an operation on the GPU of the computer hosting this VM, through
+VMAT, on arrays in NumPy's
+.Pa .npy
+files, and writes the answer as another one.
+The VM needs no GPU driver of its own.
+Every operation but
+.Cm matmul
+runs as one VMAT program: the GPU does all its steps in one job.
+Answers are float32.
+.Pp
+With no operation, two
+.Pa .npy
+files are multiplied, as
+.Cm matmul .
+.Ss Operations
+.Bl -tag -width "rowsum rowmean" -compact
+.It Cm matmul Ar A B
+C = A \(mu B, in tiles when it is bigger than one job.
+.It Cm linear Ar X W Op Ar b
+X W + b, with
+.Fl -act Ar relu | gelu | silu | sigmoid | tanh
+applied after.
+.It Cm softmax Ar X
+Each row.
+.It Cm layernorm Ar X Op Ar g b
+Each row normalized, then times g and plus b
+.Pq eps 1e-5 .
+.It Cm rmsnorm Ar X Op Ar g
+Each row divided by its root mean square, times g.
+.It Cm relu gelu silu sigmoid tanh exp log sqrt abs neg Ar X
+Element by element.
+.It Cm add sub mul div max min pow Ar X Y
+Element by element; one of them may be a single row, a single column or
+a single number, repeated to fit the other.
+.It Cm rowsum rowmean rowmax rowmin Ar X
+One number per row.
+.It Cm transpose Ar X
+.It Cm expr Ar EXPR X Op Ar Y Z W
+An expression of your own, in postfix: x0 to x3 are the inputs, i0 and i1
+the row and column, and the operators are add sub mul div max min pow lt
+le eq neg abs exp log tanh erf sqrt rsqrt sin cos floor recip select.
+.Qq x0 x1 add 2 mul
+is 2(x + y).
+.El
+.Ss Making and looking at arrays
+These need no GPU.
+A shape is
+.Ar R Ns x Ns Ar C ,
+or
+.Ar N
+for a 1-D array.
+.Bl -tag -width "zeros ones" -compact
+.It Cm rand Ar shape
+Uniform numbers in [0, 1).
+.It Cm randn Ar shape
+Normal numbers, mean 0 and spread 1.
+.It Cm zeros ones Ar shape
+.It Cm full Ar shape V
+Every element V.
+.It Cm eye Ar N
+The identity.
+.It Cm range Ar shape
+0, 1, 2, ... along each row in turn.
+.It Cm show Ar X
+The shape, type, smallest, largest and mean, and the top-left corner.
+.It Cm compare Ar X Y
+The largest difference between two arrays.
+.El
+.Sh OPTIONS
+.Bl -tag -width "-d dev"
+.It Fl o Ar file
+Where the answer goes:
+.Pa C.npy
+for
+.Cm matmul ,
+otherwise
+.Pa out.npy .
+.It Fl -check
+Work the answer out on the CPU too, in double precision, and report the
+largest error.
+.It Fl -fp16
+Send the inputs as fp16.
+The makers above write fp16 with it.
+.It Fl -seed Ar n
+Repeat the same random numbers.
+.It Fl d Ar dev
+Use the VMAT driver's device, usually
+.Pa /dev/vmat0 .
+Without
+.Fl d ,
+.Nm
+uses the VMAT window through
+.Pa libvmat.so.1
+when the VM has one, and the driver otherwise.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width "VMAT_NO_WINDOW"
+.It Ev VMAT_LIB
+The guest library to load instead of
+.Pa libvmat.so.1 .
+.It Ev VMAT_NO_WINDOW
+Use the driver even when there is a window.
+.El
+.Sh EXIT STATUS
+0 when the operation ran, and with
+.Fl -check
+when the answer was within its limit; 1 otherwise.
+.Sh EXAMPLES
+A layer of a network, checked against the CPU:
+.Bd -literal -offset indent
+vmatop randn 512x768 --seed 1 -o x.npy
+vmatop randn 768x768 --seed 2 -o w.npy
+vmatop randn 768 --seed 3 -o b.npy
+vmatop layernorm x.npy --check -o n.npy
+vmatop linear n.npy w.npy b.npy --act gelu --check -o h.npy
+vmatop softmax h.npy --check
+.Ed
+.Pp
+From Python:
+.Bd -literal -offset indent
+numpy.save("x.npy", x)
+subprocess.run(["vmatop", "softmax", "x.npy", "-o", "y.npy"])
+y = numpy.load("y.npy")
+.Ed
+.Sh SEE ALSO
+.Xr vmat 1
+.Sh BUGS
+An operation's inputs and output together must fit in one job, 128 MB;
+.Cm matmul
+is split into tiles, so it has no such limit.

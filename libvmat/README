@@ -1,0 +1,103 @@
+VMAT guest library, from source
+
+This is libvmat and vmattest.
+
+libvmat is the library a program in a VM uses to run matrix math on the
+host's GPU through VMAT. vmattest checks that it works.
+
+It is the same code as the libvmat.so.1 and vmattest that come on VMAT's
+guest disc and in the vmat-guest .deb and .rpm packages. Use this if you
+would rather build your own.
+
+You do not need a kernel driver. The library finds the VMAT device and
+uses it by itself, so a stock kernel is enough.
+
+
+What you need
+
+A VM on a VMAT host, a C compiler and make.
+
+    Debian or Ubuntu:   sudo apt install gcc make
+    Fedora:             sudo dnf install gcc make
+    FreeBSD:            nothing to add, cc and make come with the system
+
+
+Build
+
+Do this inside the VM:
+
+    cd libvmat
+    make
+
+
+Test
+
+    sudo ./vmattest
+
+It runs matrix multiplies on the GPU and checks each answer against the
+CPU. The last line is "all ok" when everything passed.
+
+It needs root, because the VMAT device's files belong to root.
+
+
+Install
+
+    sudo make install
+
+This puts the library in /usr/local/lib, the headers in
+/usr/local/include and vmattest in /usr/local/bin. That is where the
+guest disc puts them, so this replaces a copy the guest disc installed.
+
+The vmat-guest .deb or .rpm keeps its own copy (in
+/usr/lib/<arch>-linux-gnu or /usr/lib64), and may stay installed. To see
+which copy programs use:
+
+    ldconfig -p | grep libvmat.so.1
+
+The first line is the one used. If /usr/local/lib isn't listed at all
+(Fedora, RHEL), add it:
+
+    echo /usr/local/lib | sudo tee /etc/ld.so.conf.d/usr-local.conf
+    sudo ldconfig
+
+If the package's copy comes first, start your program with
+LD_LIBRARY_PATH=/usr/local/lib to use the one you built.
+
+To put it somewhere else:
+
+    sudo make install PREFIX=/opt/vmat
+
+To take it out again:
+
+    sudo make uninstall
+
+
+Use it in your own program
+
+    #include <libvmat.h>
+
+    cc myprog.c -lvmat
+
+libvmat.h lists the functions, with a note on each. vmattest.c is a
+small program that uses all of them.
+
+
+Good to know
+
+It builds on Linux and FreeBSD, on x86-64 and arm64.
+
+Only one program in a VM can have the VMAT device open at a time.
+
+The library checks that the host uses the same version of the window.
+If a VMAT update changes the window, build the library again from the
+source of that release.
+
+
+Licence
+
+The BSD 2-Clause licence, in the file LICENSE: you may use, change and
+share this code, in source or built form, for anything, keeping the
+copyright notice.
+
+
+Please send all feedback to vmat.dev@gmail.com.
