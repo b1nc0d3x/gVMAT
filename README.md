@@ -2,14 +2,52 @@
 
 The guest side of VMAT. The g is for guest.
 
-VMAT lets VMs share the GPU of the computer they run on. This is the
-source of VMAT's guest library and its tools, so you can read it, build
-it yourself and check what runs in your VMs. It is the guest side only.
+VMAT lets many VMs share the one GPU in the computer they run on, for
+compute: CUDA, PyTorch, llama.cpp. There is no passthrough and no vGPU
+licence, and the VMs need no NVIDIA driver. This repository is the source
+of VMAT's guest library and tools, so you can read it, build it yourself
+and check what runs in your VMs.
 
 You need a VM on a VMAT host for it to do anything. VMAT itself is at
 https://vmat.dev
 
-## What is here
+## What VMAT does
+
+Measured on our own machines and a beta tester's:
+
+| Test | Result |
+| --- | --- |
+| llama.cpp, 32B model, one VM vs the host | 40.73 vs 41.52 tok/s (98%) |
+| llama.cpp, 8 VMs at once, total | 157 tok/s, against 166 tok/s for 1 VM |
+| CUDA programs in a VM | about 95% of native speed |
+
+- **Unchanged programs.** CUDA, cuBLAS, cuDNN, PyTorch and llama.cpp's
+  CUDA backend run in Linux VMs as they are. Several VMs can train at once.
+- **More than 4 VMs.** Free runs 4 VMs on the GPU at once. Pro runs 8,
+  and up to 32 with a larger key.
+- **A scheduler.** VMAT decides how VMs share the GPU, the way VLANs share
+  a switch, so one VM can't take the card from the rest.
+- **A memory cap per VM.** Each VM gets its own share of GPU memory, and a
+  program can't allocate past it.
+- **VMs kept apart.** A program in one VM can't read, write or be handed
+  another VM's GPU memory.
+- **Workstation and data-center cards.** Tested on RTX 6000 Ada,
+  H100-class cards, and an RTX PRO 6000 Blackwell (96 GB) under Proxmox VE
+  9 by a beta tester at KTH.
+- **Nothing to patch.** On Proxmox VE, VMAT uses the QEMU that Proxmox
+  ships. No custom QEMU build, no undocumented driver interfaces.
+
+Graphics and gaming are not what VMAT is for today; it is built for
+compute.
+
+## Price
+
+VMAT Free is $0 for 4 VMs, for good. VMAT Pro is a one-time payment per
+host ($99 while early access lasts) with a year of updates; after that,
+updates are optional and you keep the last version you had. There is no
+subscription. Details at https://vmat.dev
+
+## What is in this repository
 
 Under the BSD 2-Clause licence:
 
@@ -71,4 +109,4 @@ The BSD 2-Clause licence, in `LICENSE`: you may use, change and share
 this code, in source or built form, for anything, keeping the copyright
 notice.
 
-Please send all feedback to vmat.dev@gmail.com.
+VMAT was designed by Kyle Crenshaw, a FreeBSD contributor in North\nCarolina. Please send all feedback, and demo requests, to\nvmat.dev@gmail.com.
