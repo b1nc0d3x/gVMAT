@@ -109,4 +109,7 @@ The BSD 2-Clause licence, in `LICENSE`: you may use, change and share
 this code, in source or built form, for anything, keeping the copyright
 notice.
 
-VMAT was designed by Kyle Crenshaw, a FreeBSD contributor in North\nCarolina. Please send all feedback, and demo requests, to\nvmat.dev@gmail.com.
+VMAT was designed by Kyle Crenshaw, a FreeBSD contributor in North
+Carolina. It began as a way to give the FreeBSD OS a virtual graphics
+processing unit (GPU). Please send all feedback, and demo requests, to
+vmat.dev@gmail.com.
