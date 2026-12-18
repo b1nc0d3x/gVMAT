@@ -109,7 +109,8 @@ The BSD 2-Clause licence, in `LICENSE`: you may use, change and share
 this code, in source or built form, for anything, keeping the copyright
 notice.
 
-This project was built by Kyle Crenshaw, a FreeBSD contributor in North
-Carolina. It was born out of the idea of giving the FreeBSD OS a virtual
-graphics processing unit (GPU). Please send all feedback, and demo requests, to
+VMAT started while Kyle Crenshaw was building a virtual GPU driver for
+FreeBSD. Today it shares one GPU across many VMs on multiple platforms.
+
+Please send all feedback, and demo requests, to
 vmat.dev@gmail.com.
