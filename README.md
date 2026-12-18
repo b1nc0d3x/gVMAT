@@ -10,8 +10,8 @@ You need a VM on a VMAT host for it to do anything. VMAT itself is at
 https://vmat.dev
 
 VMAT started while Kyle Crenshaw was building a virtual GPU driver for
-FreeBSD. Today it shares one GPU across many VMs, on bhyve, Proxmox and
-beyond.
+FreeBSD. Today it shares one GPU across many VMs on Proxmox, with bhyve
+support on the way.
 
 ## What is here
 
